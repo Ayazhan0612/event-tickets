@@ -63,7 +63,7 @@
           title: 'Almaty City Marathon & Tech Run',
           category: 'Спорт',
           date: '2026-10-10',
-          isPast: true, // Өткен іс-шара: фото/видео жүктеу ашық
+          isPast: true,
           location: 'Тұңғыш Президент саябағы',
           image: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=800&q=80',
           promoVideo: 'https://www.w3schools.com/html/mov_bbb.mp4',
@@ -183,7 +183,6 @@
       });
 
       return `
-        <!-- ТҮСІНДІРМЕ ВИДЕО БЛОГЫ -->
         <section class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm grid md:grid-cols-2 gap-6 items-center">
           <div class="space-y-3">
             <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">Түсіндірме нұсқаулық</span>
@@ -197,7 +196,6 @@
           </div>
         </section>
 
-        <!-- КАТЕГОРИЯ ЖӘНЕ ІЗДЕУ -->
         <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex flex-wrap gap-2">
             ${categories.map((cat) => `
@@ -211,7 +209,6 @@
           <input id="searchInput" type="text" value="${escapeHtml(state.searchQuery)}" placeholder="Іс-шара немесе орын бойынша іздеу..." class="w-full sm:w-72 px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </section>
 
-        <!-- ІС-ШАРАЛАР ТІЗІМІ -->
         <section class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
           ${filtered.length === 0 ? `<p class="col-span-full text-center text-slate-500 py-10">Іс-шара табылмады.</p>` : ''}
           ${filtered.map((ev) => {
@@ -275,7 +272,6 @@
             </div>
           </div>
 
-          <!-- РЕКЛАМА ВИДЕОСЫ -->
           <div class="space-y-2">
             <h3 class="font-bold text-slate-800">🎬 Іс-шараның реклама видеосы (Тизер)</h3>
             <div class="rounded-xl overflow-hidden bg-black max-w-2xl aspect-video">
@@ -284,7 +280,6 @@
           </div>
 
           ${!ev.isPast ? `
-            <!-- ТАРИФ САЛЫСТЫРУ (STANDARD / PREMIUM) -->
             <div class="space-y-3 pt-2 border-t border-slate-100">
               <h3 class="font-bold text-lg">1. Билет бағаларын салыстыру және тариф таңдау</h3>
               <div class="grid sm:grid-cols-2 gap-4">
@@ -309,10 +304,22 @@
               </div>
             </div>
 
-            <!-- ОРЫН ТАҢДАУ -->
+            <!-- 2. ЗАЛДЫҢ СУРЕТІ ЖӘНЕ ОРЫН ТАҢДАУ -->
             <div class="space-y-3 pt-2 border-t border-slate-100">
               <h3 class="font-bold text-lg">2. Қажетті орынды таңдаңыз</h3>
-              <div class="flex flex-wrap gap-2">
+
+              <div class="rounded-xl overflow-hidden border border-slate-200 bg-slate-100 max-w-xl">
+                <img
+                  src="https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?w=900&q=80"
+                  alt="Зал және сахна көрінісі"
+                  class="w-full h-48 object-cover"
+                />
+                <div class="px-3 py-2 bg-slate-900 text-white text-xs font-semibold text-center tracking-wide">
+                  🎭 САХНА (A — алдыңғы қатар, B — орта қатар, C — артқы қатар)
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-2 pt-1">
                 ${allSeats.map((seat) => {
                   const isBooked = ev.bookedSeats.includes(seat);
                   const isPicked = state.selectedSeat === seat;
@@ -330,7 +337,6 @@
               <p class="text-xs text-slate-500">Жасыл — бос орын, Көк — сіз таңдаған орын, Сұр — алынған орын.</p>
             </div>
 
-            <!-- ПРОМОКОД ЖӘНЕ ТАПСЫРЫС -->
             <div class="space-y-4 pt-2 border-t border-slate-100 max-w-lg">
               <h3 class="font-bold text-lg">3. Промокод және онлайн тапсырыс</h3>
               <div class="flex gap-2">
@@ -345,7 +351,6 @@
             </div>
           ` : `<p class="text-amber-700 bg-amber-50 p-4 rounded-xl text-sm font-medium">Бұл іс-шара өтіп кеткен. Төменде қатысушылардың фото/видео есептерін көріп, өз файлыңызды жүктей аласыз.</p>`}
 
-          <!-- ІС-ШАРАДАН КЕЙІНГІ ФОТО / ВИДЕО ЖҮКТЕУ -->
           <div class="space-y-4 pt-6 border-t border-slate-200">
             <h3 class="font-bold text-lg">📸 Іс-шарадан кейінгі фото және видео</h3>
             <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
@@ -558,7 +563,7 @@
 
         state.orders.unshift(newOrder);
         state.selectedSeat = null;
-        alert(`Билет сәтті рәсімделді! QR-код жеке кабинетте сақталды.`);
+        alert('Билет сәтті рәсімделді! QR-код жеке кабинетте сақталды.');
         state.activeTab = 'cabinet';
         render();
       });
