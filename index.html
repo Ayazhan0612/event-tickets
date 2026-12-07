@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EventTicket — Іс-шараларға билет сату платформасы</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <div id="app"></div>
+
+  <script>
+    // --- БАСТАПҚЫ ДЕРЕКТЕР (LOCALSTORAGE АРҚЫЛЫ САҚТАЛАДЫ) ---
+    const DEFAULT_STATE = {
+      user: null, // { name, email }
+      activeTab: 'events', // 'events' | 'cabinet' | 'auth'
+      selectedCategory: 'Барлығы',
+      searchQuery: '',
+      selectedEventId: null,
+      selectedTierId: null,
+      selectedSeat: null,
+      promoInput: '',
+      appliedPromo: null, // { code, discount }
+      lastOrder: null,
+      events: [
+        {
+          id: 'ev1',
+          title: 'Алматы Симфониялық Кеші',
+          category: 'Концерт',
+          date: '2026-12-20',
+          isPast: false,
+          location: 'Абай атындағы МАОБТ',
+          image: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800&q=80',
+          promoVideo: 'https://www.w3schools.com/html/mov_bbb.mp4',
+          description: 'Жанды оркестр сүйемелдеуіндегі ерекше кешкі бағдарлама.',
+          tiers: [
+            { id: 't1', name: 'Standard', price: 6000, left: 8, perks: 'Балкон/орта қатар, негізгі кіру' },
+            { id: 't2', name: 'Premium', price: 15000, left: 3, perks: 'Партер алдыңғы қатар, бағдарлама буклеті, антрактта кофе/сусын' }
+          ],
+          bookedSeats: ['A1', 'A2', 'B3'],
+          media: []
+        },
+        {
+          id: 'ev2',
+          title: 'Stand-Up Comedy: Күлкі Кеші',
+          category: 'Стендап',
+          date: '2026-12-25',
+          isPast: false,
+          location: 'Qazaqconcert залы',
+          image: 'https://images.unsplash.com/photo-1585699324551-f6c309eedeca?w=800&q=80',
+          promoVideo: 'https://www.w3schools.com/html/movie.mp4',
+          description: 'Үздік комиктердің жаңа бағдарламасы мен импровизация.',
+          tiers: [
+            { id: 't3', name: 'Standard', price: 4500, left: 10, perks: 'Залдың негізгі орындары' },
+            { id: 't4', name: 'Premium', price: 9500, left: 4, perks: 'Сахнаға жақын үстелдер, арнайы орын броны' }
+          ],
+          bookedSeats: ['A3', 'B1'],
+          media: []
+        },
+        {
+          id: 'ev3',
+          title: 'Almaty City Marathon & Tech Run',
+          category: 'Спорт',
+          date: '2026-10-10',
+          isPast: true, // Өткен іс-шара: фото/видео жүктеу ашық
+          location: 'Тұңғыш Президент саябағы',
+          image: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=800&q=80',
+          promoVideo: 'https://www.w3schools.com/html/mov_bbb.mp4',
+          description: 'Өткен спорттық шара. Қатысушылардың фото және видео есептерін жүктеуге болады.',
+          tiers: [
+            { id: 't5', name: 'Standard', price: 5000, left: 0, perks: 'Қатысушы нөмірі, медаль' },
+            { id: 't6', name: 'Premium', price: 10000, left: 0, perks: 'Спорттық футболка, VIP сөмке, кәсіби фото' }
+          ],
+          bookedSeats: ['A1', 'A2', 'A3', 'B1', 'B2', 'B3'],
+          media: [
+            { type: 'image', url: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=600&q=80', author: 'Мәре сызығы' }
+          ]
+        }
+      ],
+      orders: []
+    };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem('event_ticket_platform_v1');
+        if (!saved) return structuredClone(DEFAULT_STATE);
+        return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(saved) };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      localStorage.setItem('event_ticket_platform_v1', JSON.stringify(state));
+    }
+
+    function render() {
+      saveState();
+      const root = document.getElementById('app');
+      root.innerHTML = `
+        ${renderNavbar()}
+        <main class="max-w-6xl mx-auto px-4 py-8 space-y-8">
+          ${state.activeTab === 'auth' ? renderAuth() : ''}
+          ${state.activeTab === 'cabinet' ? renderCabinet() : ''}
+          ${state.activeTab === 'events' ? (state.selectedEventId ? renderEventDetail() : renderEventsHome()) : ''}
+        </main>
+      `;
+      attachEvents();
+      renderQRCodes();
+    }
+
+    function renderNavbar() {
+      return `
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+          <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+            <button id="goHomeBtn" class="flex items-center gap-2 text-xl font-extrabold text-indigo-600">
+              <span>🎟️</span>
+              <span>EventTicket</span>
+            </button>
+
+            <div class="flex items-center gap-3">
+              <button id="navEventsBtn" class="px-3 py-1.5 rounded-lg text-sm font-semibold ${state.activeTab === 'events' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'}">
+                Іс-шаралар
+              </button>
+              <button id="navCabinetBtn" class="px-3 py-1.5 rounded-lg text-sm font-semibold ${state.activeTab === 'cabinet' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'}">
+                Жеке кабинет (${state.orders.length})
+              </button>
+              ${
+                state.user
+                  ? `<div class="flex items-center gap-2 pl-2 border-l border-slate-200">
+                       <span class="text-sm font-medium text-slate-700 hidden sm:inline">${escapeHtml(state.user.name)}</span>
+                       <button id="logoutBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Шығу</button>
+                     </div>`
+                  : `<button id="navAuthBtn" class="px-4 py-1.5 rounded-lg text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Кіру / Тіркелу</button>`
+              }
+            </div>
+          </div>
+        </header>
+      `;
+    }
+
+    function renderAuth() {
+      if (state.user) {
+        return `
+          <div class="max-w-md mx-auto bg-white p-6 rounded-2xl shadow-sm border border-slate-200 text-center space-y-4">
+            <h2 class="text-xl font-bold">Сіз жүйеге кіргенсіз</h2>
+            <p class="text-slate-600 text-sm">${escapeHtml(state.user.name)} (${escapeHtml(state.user.email)})</p>
+            <button id="goCabinetFromAuth" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700">Жеке кабинетке өту</button>
+          </div>
+        `;
+      }
+      return `
+        <div class="max-w-md mx-auto bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Тіркелу / Кіру</h2>
+            <p class="text-sm text-slate-500 mt-1">Билеттерді сақтап, QR-кодты жеке кабинетте көру үшін кіріңіз.</p>
+          </div>
+          <form id="authForm" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">Аты-жөніңіз</label>
+              <input id="authName" type="text" required placeholder="Мысалы: Аяжан" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Email</label>
+              <input id="authEmail" type="email" required placeholder="name@example.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Жалғастыру</button>
+          </form>
+        </div>
+      `;
+    }
+
+    function renderEventsHome() {
+      const categories = ['Барлығы', 'Концерт', 'Стендап', 'Спорт'];
+      const filtered = state.events.filter((ev) => {
+        const matchCat = state.selectedCategory === 'Барлығы' || ev.category === state.selectedCategory;
+        const q = state.searchQuery.trim().toLowerCase();
+        const matchSearch = !q || ev.title.toLowerCase().includes(q) || ev.location.toLowerCase().includes(q);
+        return matchCat && matchSearch;
+      });
+
+      return `
+        <!-- ТҮСІНДІРМЕ ВИДЕО БЛОГЫ -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm grid md:grid-cols-2 gap-6 items-center">
+          <div class="space-y-3">
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">Түсіндірме нұсқаулық</span>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900">Билетті қалай тез әрі оңай сатып алуға болады?</h1>
+            <p class="text-slate-600 text-sm leading-relaxed">
+              Категория бойынша іс-шараны табыңыз, Standard немесе Premium бағасын салыстырыңыз, залдан орын таңдап, промокод қолданыңыз. Дайын QR-билет жеке кабинетте сақталады.
+            </p>
+          </div>
+          <div class="rounded-xl overflow-hidden bg-black aspect-video">
+            <video controls class="w-full h-full object-cover" src="https://www.w3schools.com/html/mov_bbb.mp4"></video>
+          </div>
+        </section>
+
+        <!-- КАТЕГОРИЯ ЖӘНЕ ІЗДЕУ -->
+        <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex flex-wrap gap-2">
+            ${categories.map((cat) => `
+              <button data-cat="${cat}" class="cat-btn px-4 py-2 rounded-xl text-sm font-semibold transition ${
+                state.selectedCategory === cat
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+              }">${cat}</button>
+            `).join('')}
+          </div>
+          <input id="searchInput" type="text" value="${escapeHtml(state.searchQuery)}" placeholder="Іс-шара немесе орын бойынша іздеу..." class="w-full sm:w-72 px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </section>
+
+        <!-- ІС-ШАРАЛАР ТІЗІМІ -->
+        <section class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          ${filtered.length === 0 ? `<p class="col-span-full text-center text-slate-500 py-10">Іс-шара табылмады.</p>` : ''}
+          ${filtered.map((ev) => {
+            const totalLeft = ev.tiers.reduce((acc, t) => acc + t.left, 0);
+            const minPrice = Math.min(...ev.tiers.map((t) => t.price));
+            return `
+              <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="relative h-44 bg-slate-200">
+                    <img src="${ev.image}" alt="${escapeHtml(ev.title)}" class="w-full h-full object-cover" />
+                    <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-xs font-bold bg-white/90 text-slate-800">${ev.category}</span>
+                    ${ev.isPast ? `<span class="absolute top-3 right-3 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-white">Өткен шара</span>` : ''}
+                  </div>
+                  <div class="p-4 space-y-2">
+                    <div class="text-xs text-slate-500">${ev.date} • ${escapeHtml(ev.location)}</div>
+                    <h3 class="font-bold text-lg text-slate-900">${escapeHtml(ev.title)}</h3>
+                    <p class="text-sm text-slate-600 line-clamp-2">${escapeHtml(ev.description)}</p>
+                  </div>
+                </div>
+                <div class="px-4 pb-4 pt-2 border-t border-slate-100 flex items-center justify-between">
+                  <div>
+                    <div class="text-xs text-slate-400">Бағасы</div>
+                    <div class="font-bold text-indigo-600">${minPrice.toLocaleString()} ₸ бастап</div>
+                    <div class="text-xs ${totalLeft > 0 ? 'text-emerald-600' : 'text-rose-600'} font-medium">
+                      ${totalLeft > 0 ? `Қалған билет: ${totalLeft} дана` : 'Билеттер таусылды'}
+                    </div>
+                  </div>
+                  <button data-open-event="${ev.id}" class="open-event-btn px-4 py-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-sm font-semibold transition">
+                    Толығырақ
+                  </button>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </section>
+      `;
+    }
+
+    function renderEventDetail() {
+      const ev = state.events.find((e) => e.id === state.selectedEventId);
+      if (!ev) return '';
+
+      const activeTier = ev.tiers.find((t) => t.id === state.selectedTierId) || ev.tiers[0];
+      if (state.selectedTierId !== activeTier.id) {
+        state.selectedTierId = activeTier.id;
+      }
+
+      const discountRate = state.appliedPromo ? state.appliedPromo.discount : 0;
+      const finalPrice = Math.round(activeTier.price * (1 - discountRate));
+      const allSeats = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3'];
+
+      return `
+        <button id="backToListBtn" class="text-sm font-semibold text-indigo-600 hover:underline">← Барлық іс-шараларға қайту</button>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">${ev.category} • ${ev.date}</span>
+              <h2 class="text-2xl md:text-3xl font-extrabold text-slate-900 mt-1">${escapeHtml(ev.title)}</h2>
+              <p class="text-slate-500 text-sm mt-1">📍 ${escapeHtml(ev.location)}</p>
+            </div>
+          </div>
+
+          <!-- РЕКЛАМА ВИДЕОСЫ -->
+          <div class="space-y-2">
+            <h3 class="font-bold text-slate-800">🎬 Іс-шараның реклама видеосы (Тизер)</h3>
+            <div class="rounded-xl overflow-hidden bg-black max-w-2xl aspect-video">
+              <video controls class="w-full h-full object-cover" src="${ev.promoVideo}"></video>
+            </div>
+          </div>
+
+          ${!ev.isPast ? `
+            <!-- ТАРИФ САЛЫСТЫРУ (STANDARD / PREMIUM) -->
+            <div class="space-y-3 pt-2 border-t border-slate-100">
+              <h3 class="font-bold text-lg">1. Билет бағаларын салыстыру және тариф таңдау</h3>
+              <div class="grid sm:grid-cols-2 gap-4">
+                ${ev.tiers.map((tier) => {
+                  const isSelected = activeTier.id === tier.id;
+                  const soldOut = tier.left <= 0;
+                  return `
+                    <div data-tier-id="${tier.id}" class="tier-card p-4 rounded-2xl border-2 cursor-pointer transition ${
+                      isSelected ? 'border-indigo-600 bg-indigo-50/50' : 'border-slate-200 hover:border-slate-300'
+                    }">
+                      <div class="flex items-center justify-between">
+                        <span class="font-bold text-lg">${tier.name}</span>
+                        <span class="font-extrabold text-indigo-600">${tier.price.toLocaleString()} ₸</span>
+                      </div>
+                      <p class="text-sm text-slate-600 mt-1.5">${escapeHtml(tier.perks)}</p>
+                      <div class="mt-3 text-xs font-semibold ${soldOut ? 'text-rose-600' : 'text-emerald-700'}">
+                        ${soldOut ? 'Билеттер бітті (Шектеулі лимит таусылды)' : `Қолжетімді билет: ${tier.left} дана`}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- ОРЫН ТАҢДАУ -->
+            <div class="space-y-3 pt-2 border-t border-slate-100">
+              <h3 class="font-bold text-lg">2. Қажетті орынды таңдаңыз</h3>
+              <div class="flex flex-wrap gap-2">
+                ${allSeats.map((seat) => {
+                  const isBooked = ev.bookedSeats.includes(seat);
+                  const isPicked = state.selectedSeat === seat;
+                  return `
+                    <button type="button" data-seat="${seat}" ${isBooked ? 'disabled' : ''} class="seat-btn w-14 py-2 rounded-xl text-sm font-bold transition ${
+                      isBooked
+                        ? 'bg-slate-200 text-slate-400 cursor-not-allowed line-through'
+                        : isPicked
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+                    }">${seat}</button>
+                  `;
+                }).join('')}
+              </div>
+              <p class="text-xs text-slate-500">Жасыл — бос орын, Көк — сіз таңдаған орын, Сұр — алынған орын.</p>
+            </div>
+
+            <!-- ПРОМОКОД ЖӘНЕ ТАПСЫРЫС -->
+            <div class="space-y-4 pt-2 border-t border-slate-100 max-w-lg">
+              <h3 class="font-bold text-lg">3. Промокод және онлайн тапсырыс</h3>
+              <div class="flex gap-2">
+                <input id="promoInput" type="text" value="${escapeHtml(state.promoInput)}" placeholder="Промокод (мысалы: ALMATY20)" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm uppercase" />
+                <button id="applyPromoBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold">Қолдану</button>
+              </div>
+              ${state.appliedPromo ? `<p class="text-xs font-semibold text-emerald-600">✅ ${state.appliedPromo.code} промокоды қолданылды (-${state.appliedPromo.discount * 100}%)</p>` : ''}
+
+              <button id="orderBtn" type="button" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base shadow-sm">
+                Тапсырыс беру — ${finalPrice.toLocaleString()} ₸
+              </button>
+            </div>
+          ` : `<p class="text-amber-700 bg-amber-50 p-4 rounded-xl text-sm font-medium">Бұл іс-шара өтіп кеткен. Төменде қатысушылардың фото/видео есептерін көріп, өз файлыңызды жүктей аласыз.</p>`}
+
+          <!-- ІС-ШАРАДАН КЕЙІНГІ ФОТО / ВИДЕО ЖҮКТЕУ -->
+          <div class="space-y-4 pt-6 border-t border-slate-200">
+            <h3 class="font-bold text-lg">📸 Іс-шарадан кейінгі фото және видео</h3>
+            <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+              <input id="mediaFileInput" type="file" accept="image/*,video/*" class="text-sm text-slate-600" />
+              <button id="uploadMediaBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">
+                Жүктеу
+              </button>
+            </div>
+
+            <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-4 pt-2">
+              ${ev.media.length === 0 ? `<p class="text-sm text-slate-400">Әзірге фото/видео жүктелмеген.</p>` : ''}
+              ${ev.media.map((m) => `
+                <div class="rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                  ${m.type === 'video'
+                    ? `<video controls src="${m.url}" class="w-full h-44 object-cover"></video>`
+                    : `<img src="${m.url}" alt="${escapeHtml(m.author || 'Медиа')}" class="w-full h-44 object-cover" />`
+                  }
+                  <div class="p-2 text-xs text-slate-600 font-medium">${escapeHtml(m.author || 'Қолданушы')}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCabinet() {
+      return `
+        <div class="space-y-6">
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-2xl font-extrabold text-slate-900">Жеке кабинет</h2>
+              <p class="text-sm text-slate-500">
+                ${state.user ? `${escapeHtml(state.user.name)} • ${escapeHtml(state.user.email)}` : 'Қонақ ретіндегі сатып алынған билеттер'}
+              </p>
+            </div>
+            <button id="cabinetBackBtn" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Іс-шараларға өту</button>
+          </div>
+
+          ${state.orders.length === 0 ? `
+            <div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-500">
+              Сізде әлі сатып алынған билет жоқ.
+            </div>
+          ` : `
+            <div class="grid md:grid-cols-2 gap-5">
+              ${state.orders.map((ord, idx) => `
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-4">
+                  <div class="space-y-1">
+                    <span class="text-xs font-bold text-indigo-600">БИЛЕТ #${ord.code}</span>
+                    <h3 class="font-bold text-lg text-slate-900">${escapeHtml(ord.eventTitle)}</h3>
+                    <p class="text-sm text-slate-600">Тариф: <b>${ord.tierName}</b> • Орын: <b>${ord.seat}</b></p>
+                    <p class="text-sm text-slate-600">Төленді: <b>${ord.price.toLocaleString()} ₸</b> ${ord.promo ? `(${ord.promo})` : ''}</p>
+                    <p class="text-xs text-slate-400">Күні: ${ord.date}</p>
+                  </div>
+                  <div id="qr-${idx}" class="p-2 bg-white border border-slate-200 rounded-xl shrink-0"></div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderQRCodes() {
+      if (state.activeTab !== 'cabinet') return;
+      state.orders.forEach((ord, idx) => {
+        const el = document.getElementById(`qr-${idx}`);
+        if (el && typeof QRCode !== 'undefined') {
+          el.innerHTML = '';
+          new QRCode(el, {
+            text: JSON.stringify({ code: ord.code, event: ord.eventTitle, seat: ord.seat }),
+            width: 92,
+            height: 92
+          });
+        }
+      });
+    }
+
+    function attachEvents() {
+      document.getElementById('goHomeBtn')?.addEventListener('click', () => {
+        state.activeTab = 'events';
+        state.selectedEventId = null;
+        render();
+      });
+
+      document.getElementById('navEventsBtn')?.addEventListener('click', () => {
+        state.activeTab = 'events';
+        state.selectedEventId = null;
+        render();
+      });
+
+      document.getElementById('navCabinetBtn')?.addEventListener('click', () => {
+        state.activeTab = 'cabinet';
+        render();
+      });
+
+      document.getElementById('navAuthBtn')?.addEventListener('click', () => {
+        state.activeTab = 'auth';
+        render();
+      });
+
+      document.getElementById('logoutBtn')?.addEventListener('click', () => {
+        state.user = null;
+        render();
+      });
+
+      document.getElementById('goCabinetFromAuth')?.addEventListener('click', () => {
+        state.activeTab = 'cabinet';
+        render();
+      });
+
+      document.getElementById('authForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('authName').value.trim();
+        const email = document.getElementById('authEmail').value.trim();
+        state.user = { name, email };
+        state.activeTab = 'events';
+        render();
+      });
+
+      document.querySelectorAll('.cat-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedCategory = btn.dataset.cat;
+          render();
+        });
+      });
+
+      document.getElementById('searchInput')?.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        render();
+      });
+
+      document.querySelectorAll('.open-event-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedEventId = btn.dataset.openEvent;
+          state.selectedSeat = null;
+          state.appliedPromo = null;
+          state.promoInput = '';
+          render();
+        });
+      });
+
+      document.getElementById('backToListBtn')?.addEventListener('click', () => {
+        state.selectedEventId = null;
+        render();
+      });
+
+      document.getElementById('cabinetBackBtn')?.addEventListener('click', () => {
+        state.activeTab = 'events';
+        state.selectedEventId = null;
+        render();
+      });
+
+      document.querySelectorAll('.tier-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          state.selectedTierId = card.dataset.tierId;
+          render();
+        });
+      });
+
+      document.querySelectorAll('.seat-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedSeat = btn.dataset.seat;
+          render();
+        });
+      });
+
+      document.getElementById('promoInput')?.addEventListener('input', (e) => {
+        state.promoInput = e.target.value;
+      });
+
+      document.getElementById('applyPromoBtn')?.addEventListener('click', () => {
+        const code = state.promoInput.trim().toUpperCase();
+        if (code === 'ALMATY20') {
+          state.appliedPromo = { code: 'ALMATY20', discount: 0.2 };
+        } else {
+          alert('Промокод табылмады. Тест үшін ALMATY20 деп жазып көріңіз.');
+        }
+        render();
+      });
+
+      document.getElementById('orderBtn')?.addEventListener('click', () => {
+        const ev = state.events.find((e) => e.id === state.selectedEventId);
+        const tier = ev.tiers.find((t) => t.id === state.selectedTierId);
+
+        if (tier.left <= 0) {
+          alert('Бұл тариф бойынша билеттер таусылды!');
+          return;
+        }
+        if (!state.selectedSeat) {
+          alert('Алдымен залдан бос орынды таңдаңыз!');
+          return;
+        }
+
+        const discountRate = state.appliedPromo ? state.appliedPromo.discount : 0;
+        const finalPrice = Math.round(tier.price * (1 - discountRate));
+
+        tier.left -= 1;
+        ev.bookedSeats.push(state.selectedSeat);
+
+        const newOrder = {
+          code: 'TKT-' + Math.floor(100000 + Math.random() * 900000),
+          eventTitle: ev.title,
+          tierName: tier.name,
+          seat: state.selectedSeat,
+          price: finalPrice,
+          promo: state.appliedPromo ? state.appliedPromo.code : null,
+          date: ev.date
+        };
+
+        state.orders.unshift(newOrder);
+        state.selectedSeat = null;
+        alert(`Билет сәтті рәсімделді! QR-код жеке кабинетте сақталды.`);
+        state.activeTab = 'cabinet';
+        render();
+      });
+
+      document.getElementById('uploadMediaBtn')?.addEventListener('click', () => {
+        const input = document.getElementById('mediaFileInput');
+        const file = input?.files?.[0];
+        if (!file) {
+          alert('Алдымен фото немесе видео файл таңдаңыз!');
+          return;
+        }
+        const ev = state.events.find((e) => e.id === state.selectedEventId);
+        const reader = new FileReader();
+        reader.onload = () => {
+          ev.media.unshift({
+            type: file.type.startsWith('video/') ? 'video' : 'image',
+            url: reader.result,
+            author: state.user ? state.user.name : file.name
+          });
+          render();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    render();
+  </script>
+</body>
+</html>
