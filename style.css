@@ -1,0 +1,392 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f8f7fc;
+    color: #24213a;
+}
+
+
+
+.header {
+    width: 100%;
+    min-height: 85px;
+    padding: 20px 7%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: white;
+    box-shadow: 0 2px 15px rgba(0,0,0,0.05);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.logo, .footer-logo {
+    font-size: 30px;
+    font-weight: bold;
+    color: #31205e;
+}
+
+.logo span, .footer-logo span {
+    color: #9258ed;
+}
+
+.navigation {
+    display: flex;
+    gap: 30px;
+}
+
+.navigation a {
+    text-decoration: none;
+    color: #48445b;
+    font-size: 15px;
+    transition: 0.3s;
+}
+
+.navigation a:hover {
+    color: #9258ed;
+}
+
+.auth-buttons {
+    display: flex;
+    gap: 12px;
+}
+
+.login-btn, .register-btn {
+    padding: 12px 22px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.login-btn {
+    color: #7544c7;
+    border: 1px solid #9258ed;
+}
+
+.register-btn {
+    background: #8050d8;
+    color: white;
+}
+
+
+.hero {
+    min-height: 520px;
+    display: flex;
+    align-items: center;
+    padding: 70px 9%;
+    background:
+        linear-gradient(90deg, rgba(20,12,43,0.92), rgba(30,18,55,0.45)),
+        url("https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=1600")
+        center/cover no-repeat;
+    color: white;
+}
+
+.hero-content {
+    max-width: 650px;
+}
+
+.subtitle, .section-subtitle {
+    color: #a77af5;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    margin-bottom: 18px;
+}
+
+.hero h1 {
+    font-size: 52px;
+    line-height: 1.2;
+    margin-bottom: 22px;
+}
+
+.hero-description {
+    font-size: 17px;
+    line-height: 1.7;
+    color: #e0dbea;
+    margin-bottom: 32px;
+}
+
+.main-btn {
+    display: inline-block;
+    background: #9258ed;
+    color: white;
+    text-decoration: none;
+    padding: 16px 27px;
+    border-radius: 9px;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+.main-btn:hover, .register-btn:hover {
+    background: #6f3fc1;
+}
+
+
+.categories, .events, .advantages, .about {
+    padding: 80px 8%;
+}
+
+.section-heading {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.section-heading h2, .about h2 {
+    font-size: 34px;
+    margin-bottom: 15px;
+    color: #30234e;
+}
+
+.section-heading p:not(.section-subtitle) {
+    color: #77718a;
+    line-height: 1.6;
+}
+
+
+
+.category-list {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 18px;
+}
+
+.category {
+    background: white;
+    padding: 28px 15px;
+    text-align: center;
+    border-radius: 14px;
+    text-decoration: none;
+    color: #30234e;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.04);
+    transition: 0.3s;
+}
+
+.category:hover {
+    transform: translateY(-7px);
+    box-shadow: 0 10px 25px rgba(100,65,160,0.12);
+}
+
+.category span {
+    font-size: 35px;
+    display: block;
+    margin-bottom: 15px;
+}
+
+.category h3 {
+    font-size: 15px;
+}
+
+
+
+.events {
+    background: #f0ecf8;
+}
+
+.event-list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 25px;
+}
+
+.event-card {
+    background: white;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.06);
+    transition: 0.3s;
+}
+
+.event-card:hover {
+    transform: translateY(-6px);
+}
+
+.event-card img {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+}
+
+.event-info {
+    padding: 22px;
+}
+
+.event-category {
+    display: inline-block;
+    color: #8650d7;
+    background: #f0e9fc;
+    padding: 7px 12px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: bold;
+    margin-bottom: 14px;
+}
+
+.event-info h3 {
+    margin-bottom: 14px;
+    color: #30234e;
+}
+
+.event-info p {
+    color: #77718a;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.event-info .event-price {
+    color: #8050d8;
+    margin-top: 18px;
+}
+
+.buy-btn {
+    display: block;
+    text-align: center;
+    background: #8050d8;
+    color: white;
+    padding: 13px;
+    border-radius: 8px;
+    text-decoration: none;
+    margin-top: 18px;
+    transition: 0.3s;
+}
+
+.buy-btn:hover {
+    background: #6034ad;
+}
+
+
+
+.advantages-list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 25px;
+}
+
+.advantage-card {
+    background: white;
+    padding: 35px 25px;
+    border-radius: 14px;
+    text-align: center;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.04);
+}
+
+.advantage-card span {
+    font-size: 38px;
+    display: block;
+    margin-bottom: 20px;
+}
+
+.advantage-card h3 {
+    margin-bottom: 12px;
+}
+
+.advantage-card p {
+    color: #77718a;
+    line-height: 1.6;
+}
+
+
+
+.about {
+    background: #30204f;
+    color: white;
+    text-align: center;
+}
+
+.about-content {
+    max-width: 750px;
+    margin: auto;
+}
+
+.about h2 {
+    color: white;
+}
+
+.about-content p:last-child {
+    color: #ded5ec;
+    line-height: 1.9;
+    font-size: 16px;
+}
+
+
+
+.footer {
+    padding: 40px 20px;
+    text-align: center;
+    background: #1d1530;
+    color: white;
+}
+
+.footer-logo {
+    color: white;
+    margin-bottom: 15px;
+}
+
+.footer p {
+    color: #c5bbd5;
+    margin-bottom: 12px;
+}
+
+.copyright {
+    font-size: 13px;
+}
+
+
+
+@media (max-width: 900px) {
+
+    .navigation {
+        gap: 12px;
+    }
+
+    .category-list {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .event-list {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .header {
+        padding: 20px 4%;
+    }
+}
+
+@media (max-width: 600px) {
+
+    .header {
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .navigation {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .hero h1 {
+        font-size: 35px;
+    }
+
+    .category-list {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .event-list, .advantages-list {
+        grid-template-columns: 1fr;
+    }
+
+    .categories, .events, .advantages, .about {
+        padding: 55px 5%;
+    }
+}
